@@ -11,6 +11,7 @@ public sealed record DeviceState(bool? On, int? Brightness, Rgb? Color, int? Col
 public sealed record Device(
     string Id,
     string Name,
+    string? Category,
     string? Room,
     string? Type,
     string[] Capabilities,
@@ -21,6 +22,7 @@ public sealed record Device(
 public sealed record AggregatedDevice(
     string Id,            // namespaced "{backendId}:{localId}"
     string Name,
+    string? Category,
     string? Room,
     string? Type,
     string[] Capabilities,
@@ -38,3 +40,7 @@ public sealed record BackendStatus(string Id, string Name, string? Vendor, bool 
 public sealed record BrightnessRequest(int Percent);
 public sealed record ColorRequest(int R, int G, int B);
 public sealed record ColorTempRequest(int Mireds);
+
+// Device metadata edit (admin passthrough; not part of the generic control contract). Forwarded to
+// the backend's PUT /api/devices/{localId}. Fields the backend doesn't understand are ignored.
+public sealed record MetadataRequest(string? Name, string? Room, string? DeviceType, bool? SeparateWhiteColor);

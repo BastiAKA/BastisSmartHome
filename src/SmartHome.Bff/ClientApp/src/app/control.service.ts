@@ -26,11 +26,22 @@ export class ControlService {
     return this.http.put(`${this.base}/devices/${encodeURIComponent(id)}/brightness`, { percent });
   }
 
+  colorBrightness(id: string, percent: number): Observable<unknown> {
+    return this.http.put(`${this.base}/devices/${encodeURIComponent(id)}/colorBrightness`, { percent });
+  }
+
   color(id: string, rgb: Rgb): Observable<unknown> {
     return this.http.put(`${this.base}/devices/${encodeURIComponent(id)}/color`, rgb);
   }
 
   colorTemp(id: string, mireds: number): Observable<unknown> {
     return this.http.put(`${this.base}/devices/${encodeURIComponent(id)}/colorTemp`, { mireds });
+  }
+
+  updateMeta(
+    id: string,
+    body: { name?: string; room?: string; deviceType?: string; separateWhiteColor?: boolean },
+  ): Observable<unknown> {
+    return this.http.put(`${this.base}/devices/${encodeURIComponent(id)}`, body);
   }
 }

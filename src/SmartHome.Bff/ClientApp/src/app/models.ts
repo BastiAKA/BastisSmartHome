@@ -1,6 +1,6 @@
 // Mirrors the BFF's aggregated contract shape (SmartHome.Contracts control-api).
 
-export type Capability = 'power' | 'dim' | 'color' | 'colorTemp';
+export type Capability = 'power' | 'dim' | 'colorBrightness' | 'color' | 'colorTemp';
 
 export interface Rgb {
   r: number;
@@ -18,6 +18,7 @@ export interface DeviceState {
 export interface Device {
   id: string; // "{backend}:{localId}"
   name: string;
+  category?: string | null;
   room?: string | null;
   type?: string | null;
   capabilities: Capability[];
@@ -25,6 +26,42 @@ export interface Device {
   state?: DeviceState | null;
   backend: string;
   backendName: string;
+}
+
+export interface RoomGroup {
+  room: string;
+  devices: Device[];
+}
+
+/** Top-level domain of a device; absent ⇒ "light". */
+export function deviceCategory(d: Device): string {
+  return d.category?.trim() || 'light';
+}
+
+const CATEGORY_LABELS: Record<string, string> = {
+  light: 'Beleuchtung',
+  climate: 'Klima',
+  switch: 'Schalter',
+  remote: 'Fernbedienungen',
+  sensor: 'Sensoren',
+  other: 'Sonstiges',
+};
+
+export function categoryLabel(cat: string): string {
+  return CATEGORY_LABELS[cat] ?? cat;
+}
+
+/** Groups devices by room (null/empty ⇒ "Ohne Raum"), rooms and devices sorted alphabetically. */
+export function groupByRoom(devices: Device[]): RoomGroup[] {
+  const map = new Map<string, Device[]>();
+  for (const d of devices) {
+    const room = d.room?.trim() || 'Ohne Raum';
+    if (!map.has(room)) map.set(room, []);
+    map.get(room)!.push(d);
+  }
+  return [...map.entries()]
+    .sort((a, b) => a[0].localeCompare(b[0], 'de'))
+    .map(([room, ds]) => ({ room, devices: ds.sort((a, b) => a.name.localeCompare(b.name, 'de')) }));
 }
 
 export interface BackendStatus {

@@ -70,7 +70,7 @@ public sealed class ControlGateway
             var devices = await client.GetFromJsonAsync<List<Device>>("api/devices", Json, ct) ?? new();
             return devices.Select(d => new AggregatedDevice(
                 Id: $"{b.Id}:{d.Id}",
-                Name: d.Name, Room: d.Room, Type: d.Type,
+                Name: d.Name, Category: d.Category, Room: d.Room, Type: d.Type,
                 Capabilities: d.Capabilities ?? Array.Empty<string>(),
                 Reachable: d.Reachable, State: d.State,
                 Backend: b.Id, BackendName: b.Name)).ToList();
@@ -118,7 +118,11 @@ public sealed class ControlGateway
         try
         {
             using var client = ClientFor(backend);
-            using var req = new HttpRequestMessage(method, $"api/devices/{Uri.EscapeDataString(localId)}/{action}");
+            // action empty ⇒ the bare device resource (used for metadata PUT); otherwise a sub-action.
+            var path = string.IsNullOrEmpty(action)
+                ? $"api/devices/{Uri.EscapeDataString(localId)}"
+                : $"api/devices/{Uri.EscapeDataString(localId)}/{action}";
+            using var req = new HttpRequestMessage(method, path);
             if (body is not null)
                 req.Content = JsonContent.Create(body, options: Json);
 

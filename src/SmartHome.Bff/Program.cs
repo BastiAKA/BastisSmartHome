@@ -32,6 +32,10 @@ api.MapGet("/backends", (ControlGateway gw, CancellationToken ct) => gw.GetStatu
 
 api.MapGet("/devices", (ControlGateway gw, CancellationToken ct) => gw.GetAllDevicesAsync(ct));
 
+// Metadata edit (name/room/type/separate-white-color) — admin passthrough to the owning backend.
+api.MapPut("/devices/{id}", async (string id, MetadataRequest body, ControlGateway gw, CancellationToken ct)
+    => Pass(await gw.ForwardAsync(id, HttpMethod.Put, "", body, ct)));
+
 IResult Pass((System.Net.HttpStatusCode Status, string Body) r) =>
     Results.Content(r.Body, "application/json", statusCode: (int)r.Status);
 
@@ -43,6 +47,9 @@ api.MapPost("/devices/{id}/off", async (string id, ControlGateway gw, Cancellati
 
 api.MapPut("/devices/{id}/brightness", async (string id, BrightnessRequest body, ControlGateway gw, CancellationToken ct)
     => Pass(await gw.ForwardAsync(id, HttpMethod.Put, "brightness", body, ct)));
+
+api.MapPut("/devices/{id}/colorBrightness", async (string id, BrightnessRequest body, ControlGateway gw, CancellationToken ct)
+    => Pass(await gw.ForwardAsync(id, HttpMethod.Put, "colorBrightness", body, ct)));
 
 api.MapPut("/devices/{id}/color", async (string id, ColorRequest body, ControlGateway gw, CancellationToken ct)
     => Pass(await gw.ForwardAsync(id, HttpMethod.Put, "color", body, ct)));

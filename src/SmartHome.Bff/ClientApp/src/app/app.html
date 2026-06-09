@@ -1,77 +1,31 @@
 <header class="topbar">
   <h1>SmartHome</h1>
   <div class="backends">
-    @for (b of backends(); track b.id) {
+    @for (b of store.backends(); track b.id) {
       <span class="pill" [class.ok]="b.reachable" [class.bad]="!b.reachable"
             [title]="b.error || (b.deviceCount + ' Geräte')">
         {{ b.name }} · {{ b.reachable ? b.deviceCount : 'offline' }}
       </span>
     }
-    <button class="ghost" (click)="refresh()" [disabled]="loading()">↻</button>
+    <button class="ghost" (click)="store.refresh()" [disabled]="store.loading()" title="Aktualisieren">↻</button>
+    <button class="ghost gear" [class.active]="store.editMode()" (click)="store.toggleEdit()" title="Bearbeiten">⚙</button>
   </div>
 </header>
 
-@if (error(); as err) {
+@if (store.categories().length > 0) {
+  <nav class="domains">
+    @for (c of store.categories(); track c.id) {
+      <a class="domain" [routerLink]="['/d', c.id]" routerLinkActive="active">{{ c.label }}</a>
+    }
+  </nav>
+}
+
+@if (store.error(); as err) {
   <div class="banner error">{{ err }}</div>
 }
 
-@if (loading() && devices().length === 0) {
+@if (store.loading() && store.devices().length === 0) {
   <div class="banner">Lade Geräte…</div>
 }
 
-<main>
-  @for (group of rooms(); track group.room) {
-    <section class="room">
-      <h2>{{ group.room }}</h2>
-      <div class="grid">
-        @for (d of group.devices; track d.id) {
-          <article class="card" [class.readonly]="!isControllable(d)">
-            <div class="card-head">
-              <span class="name">{{ d.name }}</span>
-              @if (d.type) { <span class="type">{{ d.type }}</span> }
-            </div>
-            <div class="card-sub">{{ d.backendName }}</div>
-
-            @if (isControllable(d)) {
-              @if (has(d, 'power')) {
-                <div class="row power">
-                  <button class="on" [class.active]="isOn(d) === true" (click)="power(d, true)">An</button>
-                  <button class="off" [class.active]="isOn(d) === false" (click)="power(d, false)">Aus</button>
-                </div>
-              }
-
-              @if (has(d, 'dim')) {
-                <label class="row">
-                  <span class="lbl">Helligkeit</span>
-                  <input type="range" min="0" max="100" value="100"
-                         (change)="brightness(d, num($event))" />
-                </label>
-              }
-
-              @if (has(d, 'colorTemp')) {
-                <label class="row">
-                  <span class="lbl">Weiß</span>
-                  <input type="range" min="153" max="500" value="320" class="temp"
-                         (change)="colorTemp(d, num($event))" />
-                </label>
-              }
-
-              @if (has(d, 'color')) {
-                <label class="row color">
-                  <span class="lbl">Farbe</span>
-                  <input type="color" value="#22cc55" (input)="color(d, str($event))" />
-                </label>
-              }
-            } @else {
-              <div class="badge">nur Info · nicht steuerbar</div>
-            }
-          </article>
-        }
-      </div>
-    </section>
-  }
-
-  @if (!loading() && devices().length === 0 && !error()) {
-    <div class="banner">Keine Geräte. Prüfe die Backend-Registry im BFF (appsettings.json).</div>
-  }
-</main>
+<router-outlet />

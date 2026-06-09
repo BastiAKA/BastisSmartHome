@@ -1,0 +1,86 @@
+@if (rooms().length > 0) {
+  <nav class="tabs">
+    <button class="tab" [class.active]="selectedRoom() === null" (click)="selectRoom(null)">Alle</button>
+    @for (r of roomNames(); track r) {
+      <button class="tab" [class.active]="selectedRoom() === r" (click)="selectRoom(r)">{{ r }}</button>
+    }
+  </nav>
+}
+
+<main>
+  @for (group of visibleRooms(); track group.room) {
+    <section class="room">
+      <h2>{{ group.room }}</h2>
+      <div class="grid">
+        @for (d of group.devices; track d.id) {
+          <article class="card" [class.readonly]="!isControllable(d)">
+            <div class="card-head">
+              <span class="name">{{ d.name }}</span>
+              @if (d.type) { <span class="type">{{ d.type }}</span> }
+            </div>
+            <div class="card-sub">{{ d.backendName }}</div>
+
+            @if (store.editMode()) {
+              <div class="edit">
+                <label class="erow"><span>Name</span>
+                  <input #en type="text" [value]="d.name" /></label>
+                <label class="erow"><span>Raum</span>
+                  <input #er type="text" [value]="d.room || ''" placeholder="—" /></label>
+                <label class="erow"><span>Typ</span>
+                  <input #et type="text" [value]="d.type || ''" placeholder="z.B. Smart Bulb, Rovito Z" /></label>
+                <label class="erow check">
+                  <input #esw type="checkbox" [checked]="has(d, 'colorBrightness')" />
+                  <span>Getrennte Weiß/Farbe (2. Dimmer)</span></label>
+                <button class="save" [disabled]="store.saving() === d.id"
+                        (click)="store.saveMeta(d, en.value, er.value, et.value, esw.checked)">
+                  {{ store.saving() === d.id ? 'Speichert…' : 'Speichern' }}
+                </button>
+              </div>
+            } @else if (isControllable(d)) {
+              @if (has(d, 'power')) {
+                <div class="row power">
+                  <button class="on" [class.active]="store.isOn(d) === true" (click)="store.power(d, true)">An</button>
+                  <button class="off" [class.active]="store.isOn(d) === false" (click)="store.power(d, false)">Aus</button>
+                </div>
+              }
+
+              @if (has(d, 'dim')) {
+                <label class="row">
+                  <span class="lbl">{{ has(d, 'colorBrightness') ? 'Weiß-Helligk.' : 'Helligkeit' }}</span>
+                  <input type="range" min="0" max="100" value="100" (change)="store.brightness(d, num($event))" />
+                </label>
+              }
+
+              @if (has(d, 'colorTemp')) {
+                <label class="row">
+                  <span class="lbl">Weiß-Temp.</span>
+                  <input type="range" min="153" max="500" value="320" class="temp" (change)="store.colorTemp(d, num($event))" />
+                </label>
+              }
+
+              @if (has(d, 'colorBrightness')) {
+                <label class="row">
+                  <span class="lbl">Farb-Helligk.</span>
+                  <input type="range" min="0" max="100" value="100" (change)="store.colorBrightness(d, num($event))" />
+                </label>
+              }
+
+              @if (has(d, 'color')) {
+                <label class="row color">
+                  <span class="lbl">Farbe</span>
+                  <input type="color" value="#22cc55" (input)="store.color(d, str($event))" />
+                </label>
+              }
+            } @else {
+              <div class="badge">nur Info · nicht steuerbar</div>
+            }
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (!store.loading() && devicesInCategory().length === 0 && !store.error()) {
+    <div class="banner">Keine Geräte in diesem Bereich.</div>
+  }
+</main>
