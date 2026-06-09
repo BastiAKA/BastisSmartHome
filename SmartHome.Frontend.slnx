@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SmartHome.Bff/SmartHome.Bff.csproj" />
+  </Folder>
+</Solution>

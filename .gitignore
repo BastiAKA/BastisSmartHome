@@ -1,0 +1,21 @@
+# .NET
+bin/
+obj/
+*.user
+
+# Angular build output (served by the BFF; regenerate with `ng build`)
+src/SmartHome.Bff/wwwroot/
+
+# Node
+**/node_modules/
+**/.angular/
+npm-debug.log*
+
+# Editor/OS
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local secrets (per-backend API keys etc.)
+**/appsettings.Development.json
