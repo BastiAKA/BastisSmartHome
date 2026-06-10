@@ -11,8 +11,16 @@ export interface Rgb {
 export interface DeviceState {
   on?: boolean | null;
   brightness?: number | null;
+  colorBrightness?: number | null;
   color?: Rgb | null;
   colorTemp?: number | null;
+}
+
+/** "#rrggbb" from an Rgb, or undefined. */
+export function rgbToHex(c?: Rgb | null): string | undefined {
+  if (!c) return undefined;
+  const h = (n: number) => n.toString(16).padStart(2, '0');
+  return `#${h(c.r)}${h(c.g)}${h(c.b)}`;
 }
 
 export interface Device {

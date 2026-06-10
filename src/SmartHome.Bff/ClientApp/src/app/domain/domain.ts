@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { DevicesStore } from '../devices-store';
-import { Device, RoomGroup, deviceCategory, groupByRoom, has, isControllable } from '../models';
+import { Device, RoomGroup, deviceCategory, groupByRoom, has, isControllable, rgbToHex } from '../models';
 
 /** One domain view (e.g. Beleuchtung): the category's devices, grouped into room tabs. The
  *  `category` input is bound from the route param /d/:category via withComponentInputBinding(). */
@@ -43,6 +43,7 @@ export class Domain {
   // capability helpers for the template
   has = has;
   isControllable = isControllable;
+  rgbToHex = rgbToHex;
 
   num(e: Event): number {
     return Number((e.target as HTMLInputElement).value);

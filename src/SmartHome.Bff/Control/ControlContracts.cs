@@ -5,7 +5,7 @@ namespace SmartHome.Bff.Control;
 
 public sealed record Rgb(int R, int G, int B);
 
-public sealed record DeviceState(bool? On, int? Brightness, Rgb? Color, int? ColorTemp);
+public sealed record DeviceState(bool? On, int? Brightness, int? ColorBrightness, Rgb? Color, int? ColorTemp);
 
 /// <summary>A device as exposed by a backend (the contract shape).</summary>
 public sealed record Device(

@@ -1,11 +1,16 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ControlService } from './control.service';
-import { BackendStatus, Device, Rgb, categoryLabel, deviceCategory } from './models';
+import { LiveStatusService } from './live-status.service';
+import { BackendStatus, Device, DeviceState, Rgb, categoryLabel, deviceCategory } from './models';
 
 /** App-wide device state + control/edit actions. Shared by the shell and every domain view. */
 @Injectable({ providedIn: 'root' })
 export class DevicesStore {
   private readonly control = inject(ControlService);
+  private readonly live = inject(LiveStatusService);
+
+  /** Live SignalR connection state, for the header "live" indicator. */
+  readonly liveConnected = this.live.connected;
 
   readonly devices = signal<Device[]>([]);
   readonly backends = signal<BackendStatus[]>([]);
@@ -26,8 +31,24 @@ export class DevicesStore {
       .map((id) => ({ id, label: categoryLabel(id) }));
   });
 
+  /** Auto-refresh interval in seconds; 0 = off. Persisted in localStorage. */
+  readonly autoRefreshSec = signal<number>(Number(localStorage.getItem('autoRefreshSec') ?? '0'));
+  private timer: ReturnType<typeof setInterval> | undefined;
+
   constructor() {
     this.refresh();
+    // Live status: push updates straight into the device list (no polling needed).
+    this.live.start((deviceId, state) => this.applyLiveState(deviceId, state));
+    effect(() => {
+      const sec = this.autoRefreshSec();
+      localStorage.setItem('autoRefreshSec', String(sec));
+      if (this.timer) clearInterval(this.timer);
+      this.timer = sec > 0 ? setInterval(() => this.refresh(), sec * 1000) : undefined;
+    });
+  }
+
+  setAutoRefresh(sec: number): void {
+    this.autoRefreshSec.set(sec);
   }
 
   refresh(): void {
@@ -43,6 +64,25 @@ export class DevicesStore {
         this.error.set('Konnte Geräte nicht laden — läuft der BFF / die Backends?');
         this.loading.set(false);
       },
+    });
+  }
+
+  /** Merges a live SignalR push into the matching device and drops its optimistic power override. */
+  applyLiveState(deviceId: string, state: DeviceState): void {
+    let matched = false;
+    this.devices.update((list) =>
+      list.map((d) => {
+        if (d.id !== deviceId) return d;
+        matched = true;
+        return { ...d, state: { ...d.state, ...state } };
+      }),
+    );
+    if (!matched) return;
+    // Real state arrived — let it win over any optimistic on/off we set locally.
+    this.powerState.update((s) => {
+      if (!(deviceId in s)) return s;
+      const { [deviceId]: _drop, ...rest } = s;
+      return rest;
     });
   }
 

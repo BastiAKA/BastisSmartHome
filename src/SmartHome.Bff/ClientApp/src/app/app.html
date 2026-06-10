@@ -1,12 +1,23 @@
 <header class="topbar">
   <h1>SmartHome</h1>
   <div class="backends">
+    <span class="pill live" [class.ok]="store.liveConnected()" [class.bad]="!store.liveConnected()"
+          [title]="store.liveConnected() ? 'Live-Updates aktiv' : 'Keine Live-Verbindung'">
+      {{ store.liveConnected() ? '● live' : '○ live' }}
+    </span>
     @for (b of store.backends(); track b.id) {
       <span class="pill" [class.ok]="b.reachable" [class.bad]="!b.reachable"
             [title]="b.error || (b.deviceCount + ' Geräte')">
         {{ b.name }} · {{ b.reachable ? b.deviceCount : 'offline' }}
       </span>
     }
+    <select class="ghost auto" title="Auto-Aktualisierung"
+            (change)="store.setAutoRefresh(+$any($event.target).value)">
+      <option value="0" [selected]="store.autoRefreshSec() === 0">Auto: aus</option>
+      <option value="30" [selected]="store.autoRefreshSec() === 30">30 s</option>
+      <option value="60" [selected]="store.autoRefreshSec() === 60">60 s</option>
+      <option value="120" [selected]="store.autoRefreshSec() === 120">120 s</option>
+    </select>
     <button class="ghost" (click)="store.refresh()" [disabled]="store.loading()" title="Aktualisieren">↻</button>
     <button class="ghost gear" [class.active]="store.editMode()" (click)="store.toggleEdit()" title="Bearbeiten">⚙</button>
   </div>

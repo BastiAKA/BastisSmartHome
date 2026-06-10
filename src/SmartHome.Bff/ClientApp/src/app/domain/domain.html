@@ -47,28 +47,28 @@
               @if (has(d, 'dim')) {
                 <label class="row">
                   <span class="lbl">{{ has(d, 'colorBrightness') ? 'Weiß-Helligk.' : 'Helligkeit' }}</span>
-                  <input type="range" min="0" max="100" value="100" (change)="store.brightness(d, num($event))" />
+                  <input type="range" min="0" max="100" [value]="d.state?.brightness ?? 100" (change)="store.brightness(d, num($event))" />
                 </label>
               }
 
               @if (has(d, 'colorTemp')) {
                 <label class="row">
                   <span class="lbl">Weiß-Temp.</span>
-                  <input type="range" min="153" max="500" value="320" class="temp" (change)="store.colorTemp(d, num($event))" />
+                  <input type="range" min="153" max="500" [value]="d.state?.colorTemp ?? 320" class="temp" (change)="store.colorTemp(d, num($event))" />
                 </label>
               }
 
               @if (has(d, 'colorBrightness')) {
                 <label class="row">
                   <span class="lbl">Farb-Helligk.</span>
-                  <input type="range" min="0" max="100" value="100" (change)="store.colorBrightness(d, num($event))" />
+                  <input type="range" min="0" max="100" [value]="d.state?.colorBrightness ?? 100" (change)="store.colorBrightness(d, num($event))" />
                 </label>
               }
 
               @if (has(d, 'color')) {
                 <label class="row color">
                   <span class="lbl">Farbe</span>
-                  <input type="color" value="#22cc55" (input)="store.color(d, str($event))" />
+                  <input type="color" [value]="rgbToHex(d.state?.color) ?? '#22cc55'" (input)="store.color(d, str($event))" />
                 </label>
               }
             } @else {

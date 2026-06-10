@@ -1,4 +1,5 @@
 using SmartHome.Bff.Control;
+using SmartHome.Bff.Live;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -6,6 +7,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<BackendRegistryOptions>(builder.Configuration);
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<ControlGateway>();
+
+// Live status: the BFF's own SignalR hub (/hubs/lights) plus the relay that subscribes to each
+// backend's hub and re-broadcasts state changes here under the namespaced device id.
+builder.Services.AddSignalR();
+builder.Services.AddHostedService<BackendHubRelay>();
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
@@ -62,6 +68,10 @@ api.MapPut("/devices/{id}/colorTemp", async (string id, ColorTempRequest body, C
 // instead; these still work but serve the last build. Client-side routes fall back to index.html.
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// Live status push endpoint. The frontend subscribes to "StateChanged"; the BackendHubRelay feeds it.
+app.MapHub<LightHub>("/hubs/lights");
+
 app.MapFallbackToFile("index.html");
 
 app.Run();
