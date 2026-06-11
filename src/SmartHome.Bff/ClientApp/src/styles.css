@@ -201,3 +201,103 @@ button.gear.active {
 .erow.check input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--accent); }
 button.save { background: var(--accent); color: #06210f; font-weight: 600; margin-top: 2px; }
 button.save:disabled { background: var(--surface-2); color: var(--muted); }
+
+/* ---- App shell: side menu + content ------------------------------------------------------- */
+.shell { display: flex; min-height: 100vh; }
+.content { flex: 1; min-width: 0; }
+
+.sidenav {
+  flex: none;
+  width: 220px;
+  background: var(--surface);
+  border-right: 1px solid #2a2e38;
+  padding: 16px 12px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+}
+.sidenav .brand { font-size: 1.2rem; font-weight: 700; letter-spacing: 0.3px; padding: 6px 10px 18px; }
+.menu { display: flex; flex-direction: column; gap: 4px; }
+.menu-item {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; color: var(--muted); font-weight: 600;
+  padding: 11px 12px; border-radius: 10px;
+}
+.menu-item .ico { font-size: 1.05rem; }
+.menu-item:hover { background: var(--surface-2); color: var(--text); }
+.menu-item.active { background: var(--accent); color: #06210f; }
+
+.burger { display: none; font-size: 1.1rem; }
+.scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 8; }
+
+/* Mobile: side menu becomes an off-canvas drawer toggled by the hamburger. */
+@media (max-width: 768px) {
+  .sidenav {
+    position: fixed; top: 0; left: 0; z-index: 9;
+    height: 100vh; transform: translateX(-100%);
+    transition: transform 0.2s ease;
+  }
+  .sidenav.open { transform: translateX(0); }
+  .burger { display: inline-flex; }
+}
+
+/* ---- Error toast (floats, no layout shift) ------------------------------------------------ */
+.toast {
+  position: fixed;
+  left: 50%; bottom: 20px; transform: translateX(-50%);
+  z-index: 20;
+  max-width: min(92vw, 460px);
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  background: #2a1820; color: var(--danger);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5), inset 0 0 0 1px var(--danger);
+  cursor: pointer;
+}
+
+/* ---- Rooms view: expandable room blocks with nested device cards -------------------------- */
+.room-block { margin: 12px 16px; }
+.room-head {
+  width: 100%;
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  box-shadow: inset 0 0 0 1px #262a34;
+  text-align: left;
+}
+.room-head .room-name { font-weight: 600; flex: 1; }
+.room-head .room-count {
+  font-size: 0.72rem; color: var(--muted);
+  background: var(--surface-2); padding: 2px 9px; border-radius: 999px;
+}
+.room-head .chev { color: var(--muted); }
+.room-head.open { box-shadow: inset 0 0 0 1px var(--accent-dim); }
+.room-body { margin-top: 10px; display: flex; flex-direction: column; gap: var(--gap); }
+.master .card-sub { margin-top: 0; }
+.nested { display: grid; grid-template-columns: 1fr; gap: var(--gap); }
+@media (min-width: 700px) { .nested { grid-template-columns: repeat(2, 1fr); } }
+.nested-card { gap: 8px; }
+.dev-head {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  background: none; padding: 2px; text-align: left;
+}
+.dev-head .name { font-weight: 600; flex: 1; }
+.dev-head .type {
+  font-size: 0.68rem; color: var(--muted);
+  background: var(--surface-2); padding: 2px 8px; border-radius: 999px;
+}
+.dev-head .chev { color: var(--muted); }
+
+/* ---- Scenes view -------------------------------------------------------------------------- */
+.list-head { margin: 14px 16px 0; }
+.scene-actions { gap: 8px; flex-wrap: wrap; }
+.scene-actions button { flex: 1; }
+.scene-editor { display: flex; flex-direction: column; gap: var(--gap); padding: 14px 16px 40px; }
+.scene-editor .picker {
+  width: 100%; color: var(--text); background: var(--surface-2);
+  border: none; border-radius: 10px; padding: 11px 12px; cursor: pointer;
+}
+.scene-item { gap: 8px; }
+.editor-actions { gap: 8px; margin-top: 4px; }
+.editor-actions .save { flex: 1; }
+button.del { color: var(--danger); padding: 4px 10px; }

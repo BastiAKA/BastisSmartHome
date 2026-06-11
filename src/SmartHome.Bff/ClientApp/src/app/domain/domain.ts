@@ -1,32 +1,31 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DevicesStore } from '../devices-store';
-import { Device, RoomGroup, deviceCategory, groupByRoom, has, isControllable, rgbToHex } from '../models';
+import { DeviceControls } from '../device-controls/device-controls';
+import { Device, RoomGroup, categoryLabel, deviceCategory, groupByRoom, has, isControllable } from '../models';
 
-/** One domain view (e.g. Beleuchtung): the category's devices, grouped into room tabs. The
- *  `category` input is bound from the route param /d/:category via withComponentInputBinding(). */
+/** The Devices view: the full device list grouped into room tabs, with a category filter on top
+ *  (so more categories than light/switch/remote stay manageable). Editing metadata lives here too. */
 @Component({
   selector: 'app-domain',
-  imports: [],
+  imports: [DeviceControls],
   templateUrl: './domain.html',
 })
 export class Domain {
   readonly store = inject(DevicesStore);
-  readonly category = input<string>('light');
+
+  /** Category filter: null = all categories. */
+  readonly categoryFilter = signal<string | null>(null);
   readonly selectedRoom = signal<string | null>(null);
 
-  constructor() {
-    // Switching domain resets the room tab back to "Alle".
-    effect(() => {
-      this.category();
-      this.selectedRoom.set(null);
-    });
-  }
+  readonly categories = this.store.categories;
 
-  readonly devicesInCategory = computed<Device[]>(() =>
-    this.store.devices().filter((d) => deviceCategory(d) === this.category()),
-  );
+  readonly devicesInScope = computed<Device[]>(() => {
+    const cat = this.categoryFilter();
+    const all = this.store.devices();
+    return cat === null ? all : all.filter((d) => deviceCategory(d) === cat);
+  });
 
-  readonly rooms = computed<RoomGroup[]>(() => groupByRoom(this.devicesInCategory()));
+  readonly rooms = computed<RoomGroup[]>(() => groupByRoom(this.devicesInScope()));
   readonly roomNames = computed(() => this.rooms().map((r) => r.room));
 
   readonly visibleRooms = computed<RoomGroup[]>(() => {
@@ -36,19 +35,15 @@ export class Domain {
     return match.length ? match : this.rooms();
   });
 
+  selectCategory(cat: string | null): void {
+    this.categoryFilter.set(cat);
+    this.selectedRoom.set(null);
+  }
   selectRoom(room: string | null): void {
     this.selectedRoom.set(room);
   }
 
-  // capability helpers for the template
+  categoryLabel = categoryLabel;
   has = has;
   isControllable = isControllable;
-  rgbToHex = rgbToHex;
-
-  num(e: Event): number {
-    return Number((e.target as HTMLInputElement).value);
-  }
-  str(e: Event): string {
-    return (e.target as HTMLInputElement).value;
-  }
 }

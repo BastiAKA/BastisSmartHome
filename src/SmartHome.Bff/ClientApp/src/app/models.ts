@@ -81,6 +81,28 @@ export interface BackendStatus {
   error?: string | null;
 }
 
+/** A scene as the BFF exposes it: a name + per-device desired state (device ids namespaced). */
+export interface SceneItem {
+  deviceId: string;
+  desiredState: DeviceState;
+}
+export interface Scene {
+  name: string;
+  items: SceneItem[];
+}
+
+/** Per-lamp result of applying a scene. */
+export interface SceneApplyItem {
+  deviceId: string;
+  name: string;
+  ok: boolean;
+  error?: string | null;
+}
+export interface SceneApplyResult {
+  name: string;
+  items: SceneApplyItem[];
+}
+
 export function has(device: Device, cap: Capability): boolean {
   return device.capabilities?.includes(cap) ?? false;
 }

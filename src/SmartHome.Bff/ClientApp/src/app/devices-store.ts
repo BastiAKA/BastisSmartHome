@@ -135,6 +135,9 @@ export class DevicesStore {
 
   private flagError(d: Device): void {
     this.error.set(`Befehl an „${d.name}" fehlgeschlagen.`);
+    // The error renders as a floating toast (no layout shift); clear it after a few seconds so it
+    // doesn't linger. A newer error simply replaces the text; the stale timer is harmless.
+    setTimeout(() => this.error.set(null), 4000);
   }
 
   private hexToRgb(hex: string): Rgb {

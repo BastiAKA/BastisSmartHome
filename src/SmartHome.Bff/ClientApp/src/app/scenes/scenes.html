@@ -1,0 +1,84 @@
+@if (draft(); as d) {
+  <!-- ===== Editor ===== -->
+  <main>
+    <div class="scene-editor">
+      <label class="erow"><span>Name</span>
+        <input type="text" [value]="d.name" placeholder="z.B. Filmabend" (input)="setName(str($event))" /></label>
+
+      <select class="ghost picker" (change)="addPicked($event)">
+        <option value="">+ Gerät hinzufügen…</option>
+        @for (dev of addable(); track dev.id) {
+          <option [value]="dev.id">{{ dev.name }}{{ dev.room ? ' · ' + dev.room : '' }}</option>
+        }
+      </select>
+
+      @for (item of d.items; track item.deviceId) {
+        @let dev = deviceOf(item.deviceId);
+        <article class="card scene-item">
+          <div class="card-head">
+            <span class="name">{{ dev?.name ?? item.deviceId }}</span>
+            <button class="ghost del" (click)="removeItem(item.deviceId)" title="Entfernen">✕</button>
+          </div>
+
+          <div class="row power">
+            <button class="on" [class.active]="item.desiredState.on === true" (click)="setOn(item.deviceId, true)">An</button>
+            <button class="off" [class.active]="item.desiredState.on === false" (click)="setOn(item.deviceId, false)">Aus</button>
+          </div>
+
+          @if (dev && item.desiredState.on !== false) {
+            @if (has(dev, 'dim')) {
+              <label class="row"><span class="lbl">{{ has(dev, 'colorBrightness') ? 'Weiß-Helligk.' : 'Helligkeit' }}</span>
+                <input type="range" min="0" max="100" [value]="item.desiredState.brightness ?? 100" (change)="setBrightness(item.deviceId, num($event))" /></label>
+            }
+            @if (has(dev, 'colorTemp')) {
+              <label class="row"><span class="lbl">Weiß-Temp.</span>
+                <input type="range" min="153" max="500" class="temp" [value]="item.desiredState.colorTemp ?? 320" (change)="setColorTemp(item.deviceId, num($event))" /></label>
+            }
+            @if (has(dev, 'colorBrightness')) {
+              <label class="row"><span class="lbl">Farb-Helligk.</span>
+                <input type="range" min="0" max="100" [value]="item.desiredState.colorBrightness ?? 100" (change)="setColorBrightness(item.deviceId, num($event))" /></label>
+            }
+            @if (has(dev, 'color')) {
+              <label class="row color"><span class="lbl">Farbe</span>
+                <input type="color" [value]="rgbToHex(item.desiredState.color) ?? '#22cc55'" (change)="setColor(item.deviceId, str($event))" /></label>
+            }
+          }
+        </article>
+      }
+
+      <div class="row editor-actions">
+        <button class="save" [disabled]="!d.name.trim() || d.items.length === 0" (click)="save()">Speichern</button>
+        <button class="ghost" (click)="cancel()">Abbrechen</button>
+      </div>
+    </div>
+  </main>
+} @else {
+  <!-- ===== List ===== -->
+  <main>
+    <div class="row list-head">
+      <button class="save" (click)="newScene()">+ Neue Szene</button>
+    </div>
+
+    <div class="grid">
+      @for (s of store.scenes(); track s.name) {
+        <article class="card">
+          <div class="card-head">
+            <span class="name">{{ s.name }}</span>
+            <span class="type">{{ s.items.length }} Geräte</span>
+          </div>
+          <div class="row scene-actions">
+            <button class="on" [disabled]="store.applying() === s.name" (click)="store.apply(s.name)">
+              {{ store.applying() === s.name ? 'Wendet an…' : 'Anwenden' }}
+            </button>
+            <button class="ghost" (click)="edit(s)">Bearbeiten</button>
+            <button class="ghost del" (click)="store.remove(s.name)">Löschen</button>
+          </div>
+        </article>
+      }
+    </div>
+
+    @if (!store.loading() && store.scenes().length === 0) {
+      <div class="banner">Noch keine Szenen — leg mit „Neue Szene" eine an.</div>
+    }
+  </main>
+}

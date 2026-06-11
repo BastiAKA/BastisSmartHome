@@ -1,42 +1,55 @@
-<header class="topbar">
-  <h1>SmartHome</h1>
-  <div class="backends">
-    <span class="pill live" [class.ok]="store.liveConnected()" [class.bad]="!store.liveConnected()"
-          [title]="store.liveConnected() ? 'Live-Updates aktiv' : 'Keine Live-Verbindung'">
-      {{ store.liveConnected() ? '● live' : '○ live' }}
-    </span>
-    @for (b of store.backends(); track b.id) {
-      <span class="pill" [class.ok]="b.reachable" [class.bad]="!b.reachable"
-            [title]="b.error || (b.deviceCount + ' Geräte')">
-        {{ b.name }} · {{ b.reachable ? b.deviceCount : 'offline' }}
-      </span>
+<div class="shell">
+  <!-- Side menu: always visible on desktop; off-canvas drawer on mobile (toggled by the hamburger). -->
+  <aside class="sidenav" [class.open]="menuOpen()">
+    <div class="brand">SmartHome</div>
+    <nav class="menu">
+      @for (n of nav; track n.path) {
+        <a class="menu-item" [routerLink]="n.path" routerLinkActive="active" (click)="closeMenu()">
+          <span class="ico">{{ n.icon }}</span>{{ n.label }}
+        </a>
+      }
+    </nav>
+  </aside>
+
+  @if (menuOpen()) {
+    <div class="scrim" (click)="closeMenu()"></div>
+  }
+
+  <div class="content">
+    <header class="topbar">
+      <button class="ghost burger" (click)="toggleMenu()" title="Menü">☰</button>
+      <div class="backends">
+        <span class="pill live" [class.ok]="store.liveConnected()" [class.bad]="!store.liveConnected()"
+              [title]="store.liveConnected() ? 'Live-Updates aktiv' : 'Keine Live-Verbindung'">
+          {{ store.liveConnected() ? '● live' : '○ live' }}
+        </span>
+        @for (b of store.backends(); track b.id) {
+          <span class="pill" [class.ok]="b.reachable" [class.bad]="!b.reachable"
+                [title]="b.error || (b.deviceCount + ' Geräte')">
+            {{ b.name }} · {{ b.reachable ? b.deviceCount : 'offline' }}
+          </span>
+        }
+        <select class="ghost auto" title="Auto-Aktualisierung"
+                (change)="store.setAutoRefresh(+$any($event.target).value)">
+          <option value="0" [selected]="store.autoRefreshSec() === 0">Auto: aus</option>
+          <option value="30" [selected]="store.autoRefreshSec() === 30">30 s</option>
+          <option value="60" [selected]="store.autoRefreshSec() === 60">60 s</option>
+          <option value="120" [selected]="store.autoRefreshSec() === 120">120 s</option>
+        </select>
+        <button class="ghost" (click)="store.refresh()" [disabled]="store.loading()" title="Aktualisieren">↻</button>
+        <button class="ghost gear" [class.active]="store.editMode()" (click)="store.toggleEdit()" title="Bearbeiten">⚙</button>
+      </div>
+    </header>
+
+    @if (store.loading() && store.devices().length === 0) {
+      <div class="banner">Lade Geräte…</div>
     }
-    <select class="ghost auto" title="Auto-Aktualisierung"
-            (change)="store.setAutoRefresh(+$any($event.target).value)">
-      <option value="0" [selected]="store.autoRefreshSec() === 0">Auto: aus</option>
-      <option value="30" [selected]="store.autoRefreshSec() === 30">30 s</option>
-      <option value="60" [selected]="store.autoRefreshSec() === 60">60 s</option>
-      <option value="120" [selected]="store.autoRefreshSec() === 120">120 s</option>
-    </select>
-    <button class="ghost" (click)="store.refresh()" [disabled]="store.loading()" title="Aktualisieren">↻</button>
-    <button class="ghost gear" [class.active]="store.editMode()" (click)="store.toggleEdit()" title="Bearbeiten">⚙</button>
+
+    <router-outlet />
   </div>
-</header>
+</div>
 
-@if (store.categories().length > 0) {
-  <nav class="domains">
-    @for (c of store.categories(); track c.id) {
-      <a class="domain" [routerLink]="['/d', c.id]" routerLinkActive="active">{{ c.label }}</a>
-    }
-  </nav>
-}
-
+<!-- Errors as a fixed toast: it floats over the layout (no reflow/shift) and self-dismisses. -->
 @if (store.error(); as err) {
-  <div class="banner error">{{ err }}</div>
+  <div class="toast" (click)="store.error.set(null)">{{ err }}</div>
 }
-
-@if (store.loading() && store.devices().length === 0) {
-  <div class="banner">Lade Geräte…</div>
-}
-
-<router-outlet />

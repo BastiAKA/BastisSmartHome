@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { BackendStatus, Device, Rgb } from './models';
+import { BackendStatus, Device, Rgb, Scene, SceneApplyResult } from './models';
 
 /** Talks to the BFF (same-origin in prod; proxied to :5179 in dev). The BFF holds the per-backend
  *  API keys server-side, so the browser never sees them. */
@@ -43,5 +43,22 @@ export class ControlService {
     body: { name?: string; room?: string; deviceType?: string; separateWhiteColor?: boolean },
   ): Observable<unknown> {
     return this.http.put(`${this.base}/devices/${encodeURIComponent(id)}`, body);
+  }
+
+  // ---- Scenes (federated by the BFF; correlated by name) ----
+  scenes(): Observable<Scene[]> {
+    return this.http.get<Scene[]>(`${this.base}/scenes`);
+  }
+
+  saveScene(scene: Scene): Observable<unknown> {
+    return this.http.post(`${this.base}/scenes`, scene);
+  }
+
+  deleteScene(name: string): Observable<unknown> {
+    return this.http.delete(`${this.base}/scenes/${encodeURIComponent(name)}`);
+  }
+
+  applyScene(name: string): Observable<SceneApplyResult> {
+    return this.http.post<SceneApplyResult>(`${this.base}/scenes/${encodeURIComponent(name)}/apply`, null);
   }
 }

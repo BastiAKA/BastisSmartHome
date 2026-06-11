@@ -1,0 +1,52 @@
+<main>
+  @for (group of rooms(); track group.room) {
+    <section class="room-block">
+      <button class="room-head" [class.open]="openRoom() === group.room" (click)="toggleRoom(group.room)">
+        <span class="room-name">{{ group.room }}</span>
+        <span class="room-count">{{ group.devices.length }}</span>
+        <span class="chev">{{ openRoom() === group.room ? '▾' : '▸' }}</span>
+      </button>
+
+      @if (openRoom() === group.room) {
+        <div class="room-body">
+          @if (anyControllable(group.devices)) {
+            <div class="card master">
+              <div class="card-sub">Ganzer Raum</div>
+              <div class="row power">
+                <button class="on" (click)="allPower(group.devices, true)">Alle An</button>
+                <button class="off" (click)="allPower(group.devices, false)">Alle Aus</button>
+              </div>
+              @if (anyDim(group.devices)) {
+                <label class="row"><span class="lbl">Helligkeit</span>
+                  <input type="range" min="0" max="100" value="100" (change)="masterBrightness(group.devices, num($event))" /></label>
+              }
+              @if (anyColor(group.devices)) {
+                <label class="row color"><span class="lbl">Farbe</span>
+                  <input type="color" value="#22cc55" (change)="masterColor(group.devices, str($event))" /></label>
+              }
+            </div>
+          }
+
+          <div class="nested">
+            @for (d of group.devices; track d.id) {
+              <article class="card nested-card" [class.readonly]="!isControllable(d)">
+                <button class="dev-head" (click)="toggleDevice(d.id)">
+                  <span class="name">{{ d.name }}</span>
+                  @if (d.type) { <span class="type">{{ d.type }}</span> }
+                  <span class="chev">{{ openDevice() === d.id ? '▾' : '▸' }}</span>
+                </button>
+                @if (openDevice() === d.id) {
+                  <app-device-controls [device]="d" />
+                }
+              </article>
+            }
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  @if (!store.loading() && rooms().length === 0) {
+    <div class="banner">Keine Räume — weise den Geräten im Bearbeiten-Modus einen Raum zu.</div>
+  }
+</main>
