@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ColorWheel } from '../color-wheel/color-wheel';
 import { DevicesStore } from '../devices-store';
 import { DeviceControls } from '../device-controls/device-controls';
 import { Device, RoomGroup, groupByRoom, has, isControllable } from '../models';
@@ -10,7 +11,7 @@ import { Device, RoomGroup, groupByRoom, has, isControllable } from '../models';
  */
 @Component({
   selector: 'app-rooms',
-  imports: [DeviceControls],
+  imports: [DeviceControls, ColorWheel],
   templateUrl: './rooms.html',
 })
 export class Rooms {

@@ -19,8 +19,55 @@ export interface DeviceState {
 /** "#rrggbb" from an Rgb, or undefined. */
 export function rgbToHex(c?: Rgb | null): string | undefined {
   if (!c) return undefined;
-  const h = (n: number) => n.toString(16).padStart(2, '0');
+  const h = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
   return `#${h(c.r)}${h(c.g)}${h(c.b)}`;
+}
+
+/** Rgb (0-255) from a "#rrggbb" string. */
+export function hexToRgb(hex: string): Rgb {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff };
+}
+
+/** HSV (h 0-360, s/v 0-1) → Rgb (0-255). */
+export function hsvToRgb(h: number, s: number, v: number): Rgb {
+  h = ((h % 360) + 360) % 360;
+  const c = v * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = v - c;
+  let r = 0, g = 0, b = 0;
+  if (h < 60) [r, g, b] = [c, x, 0];
+  else if (h < 120) [r, g, b] = [x, c, 0];
+  else if (h < 180) [r, g, b] = [0, c, x];
+  else if (h < 240) [r, g, b] = [0, x, c];
+  else if (h < 300) [r, g, b] = [x, 0, c];
+  else [r, g, b] = [c, 0, x];
+  return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+}
+
+/** Rgb (0-255) → HSV (h 0-360, s/v 0-1). */
+export function rgbToHsv(c: Rgb): { h: number; s: number; v: number } {
+  const r = c.r / 255, g = c.g / 255, b = c.b / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  let h = 0;
+  if (d !== 0) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  if (h < 0) h += 360;
+  return { h, s: max === 0 ? 0 : d / max, v: max };
+}
+
+/**
+ * The colour to SHOW for a lamp's current state. In white mode the lamp reports rgb 0,0,0 — but it's
+ * emitting white light, not "no colour", so show white instead of black (the saturation-0 centre of the
+ * colour wheel). A real (non-black) colour is shown as-is.
+ */
+export function swatchColor(d: Device): string {
+  const c = d.state?.color;
+  if (c && (c.r || c.g || c.b)) return rgbToHex(c)!;
+  return '#ffffff';
 }
 
 export interface Device {

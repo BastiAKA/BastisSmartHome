@@ -29,10 +29,10 @@
   }
 
   @if (has(d, 'color')) {
-    <label class="row color">
+    <div class="row color">
       <span class="lbl">Farbe</span>
-      <input type="color" [value]="rgbToHex(d.state?.color) ?? '#22cc55'" (change)="store.color(d, str($event))" />
-    </label>
+      <app-color-wheel [value]="swatchColor(d)" (colorChange)="store.color(d, $event)" />
+    </div>
   }
 } @else {
   <div class="badge">nur Info · nicht steuerbar</div>

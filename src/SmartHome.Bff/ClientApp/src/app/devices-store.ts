@@ -1,7 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ControlService } from './control.service';
 import { LiveStatusService } from './live-status.service';
-import { BackendStatus, Device, DeviceState, Rgb, categoryLabel, deviceCategory } from './models';
+import { BackendStatus, Device, DeviceState, categoryLabel, deviceCategory, hexToRgb } from './models';
 
 /** App-wide device state + control/edit actions. Shared by the shell and every domain view. */
 @Injectable({ providedIn: 'root' })
@@ -113,7 +113,7 @@ export class DevicesStore {
   }
 
   color(d: Device, hex: string): void {
-    this.control.color(d.id, this.hexToRgb(hex)).subscribe({ error: () => this.flagError(d) });
+    this.control.color(d.id, hexToRgb(hex)).subscribe({ error: () => this.flagError(d) });
   }
 
   /** Persists metadata, then reloads so derived fields (capabilities, category) refresh. */
@@ -138,10 +138,5 @@ export class DevicesStore {
     // The error renders as a floating toast (no layout shift); clear it after a few seconds so it
     // doesn't linger. A newer error simply replaces the text; the stale timer is harmless.
     setTimeout(() => this.error.set(null), 4000);
-  }
-
-  private hexToRgb(hex: string): Rgb {
-    const n = parseInt(hex.replace('#', ''), 16);
-    return { r: (n >> 16) & 0xff, g: (n >> 8) & 0xff, b: n & 0xff };
   }
 }

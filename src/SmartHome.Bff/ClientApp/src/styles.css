@@ -164,6 +164,10 @@ main { padding: 8px 16px 40px; }
   width: 100%; height: 34px; padding: 0; border: none; background: none; border-radius: 8px;
 }
 
+/* The colour row holds the colour wheel: stack the label above it and centre the wheel. */
+.row.color { flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; }
+.row.color .lbl { width: auto; align-self: flex-start; }
+
 .power { gap: 8px; }
 .power button { flex: 1; }
 .power .on.active { background: var(--accent); color: #06210f; font-weight: 600; }

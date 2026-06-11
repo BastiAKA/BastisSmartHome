@@ -21,8 +21,8 @@
                   <input type="range" min="0" max="100" value="100" (change)="masterBrightness(group.devices, num($event))" /></label>
               }
               @if (anyColor(group.devices)) {
-                <label class="row color"><span class="lbl">Farbe</span>
-                  <input type="color" value="#22cc55" (change)="masterColor(group.devices, str($event))" /></label>
+                <div class="row color"><span class="lbl">Farbe</span>
+                  <app-color-wheel [size]="140" (colorChange)="masterColor(group.devices, $event)" /></div>
               }
             </div>
           }

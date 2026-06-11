@@ -1,0 +1,12 @@
+<div
+  class="wheel"
+  [style.width.px]="size()"
+  [style.height.px]="size()"
+  (pointerdown)="onDown($event)"
+  (pointermove)="onMove($event)"
+  (pointerup)="onUp()"
+  (pointercancel)="onUp()"
+  (pointerleave)="onUp()"
+>
+  <span class="marker" [style.left.px]="marker().x" [style.top.px]="marker().y" [style.background]="current()"></span>
+</div>

@@ -1,6 +1,7 @@
 import { Component, inject, input } from '@angular/core';
+import { ColorWheel } from '../color-wheel/color-wheel';
 import { DevicesStore } from '../devices-store';
-import { Device, has, isControllable, rgbToHex } from '../models';
+import { Device, has, isControllable, swatchColor } from '../models';
 
 /**
  * The live control widgets for one device (power / brightness / colour-temp / colour-brightness /
@@ -9,7 +10,7 @@ import { Device, has, isControllable, rgbToHex } from '../models';
  */
 @Component({
   selector: 'app-device-controls',
-  imports: [],
+  imports: [ColorWheel],
   templateUrl: './device-controls.html',
 })
 export class DeviceControls {
@@ -18,7 +19,7 @@ export class DeviceControls {
 
   has = has;
   isControllable = isControllable;
-  rgbToHex = rgbToHex;
+  swatchColor = swatchColor;
 
   num(e: Event): number {
     return Number((e.target as HTMLInputElement).value);
