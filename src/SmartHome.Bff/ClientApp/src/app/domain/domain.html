@@ -68,7 +68,7 @@
               @if (has(d, 'color')) {
                 <label class="row color">
                   <span class="lbl">Farbe</span>
-                  <input type="color" [value]="rgbToHex(d.state?.color) ?? '#22cc55'" (input)="store.color(d, str($event))" />
+                  <input type="color" [value]="rgbToHex(d.state?.color) ?? '#22cc55'" (change)="store.color(d, str($event))" />
                 </label>
               }
             } @else {

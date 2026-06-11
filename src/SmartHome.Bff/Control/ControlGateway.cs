@@ -136,4 +136,132 @@ public sealed class ControlGateway
             return (HttpStatusCode.ServiceUnavailable, ex.Message);
         }
     }
+
+    // ---- Scenes (federated by name across backends) ------------------------------------------
+
+    /// <summary>Reads scenes from one backend; [] if it's unreachable or has no scenes endpoint.</summary>
+    private async Task<List<BackendScene>> GetScenesFromAsync(BackendOptions b, CancellationToken ct)
+    {
+        try
+        {
+            using var client = ClientFor(b);
+            return await client.GetFromJsonAsync<List<BackendScene>>("api/scenes", Json, ct) ?? new();
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Backend {Backend} unreachable while listing scenes.", b.Id);
+            return new();
+        }
+    }
+
+    /// <summary>
+    /// All scenes across all backends, correlated into one logical scene per NAME. Each item's lamp id
+    /// is namespaced back to "{backend}:{localId}" so the frontend speaks the same ids as everywhere.
+    /// </summary>
+    public async Task<IReadOnlyList<SceneView>> GetScenesAsync(CancellationToken ct)
+    {
+        var perBackend = await Task.WhenAll(_backends.Select(async b => (b, scenes: await GetScenesFromAsync(b, ct))));
+
+        var byName = new Dictionary<string, List<SceneItemView>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (b, scenes) in perBackend)
+            foreach (var s in scenes)
+            {
+                if (!byName.TryGetValue(s.Name, out var items)) byName[s.Name] = items = new();
+                items.AddRange(s.Items.Select(i => new SceneItemView($"{b.Id}:{i.LampId}", i.DesiredState)));
+            }
+
+        return byName.Select(kv => new SceneView(kv.Key, kv.Value))
+            .OrderBy(s => s.Name, StringComparer.CurrentCulture)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Saves a scene: splits its items by owning backend and writes each backend a scene of the same
+    /// name (PUT if that backend already has one, else POST). A backend that previously owned a slice
+    /// but no longer has any items gets that scene deleted, so renames/removals don't leave orphans.
+    /// </summary>
+    public async Task<(HttpStatusCode Status, string Body)> SaveSceneAsync(SceneView scene, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(scene.Name))
+            return (HttpStatusCode.BadRequest, "Scene name is required.");
+
+        // Group the requested items by backend (skip malformed/non-int ids — scenes are lamp-only today).
+        var slices = new Dictionary<string, List<BackendSceneItemRequest>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var it in scene.Items)
+        {
+            if (!TrySplitId(it.DeviceId, out var backendId, out var localId) || !int.TryParse(localId, out var lampId))
+                continue;
+            if (!slices.TryGetValue(backendId, out var list)) slices[backendId] = list = new();
+            list.Add(new BackendSceneItemRequest(lampId, it.DesiredState));
+        }
+
+        foreach (var b in _backends)
+        {
+            var existing = (await GetScenesFromAsync(b, ct)).FirstOrDefault(s => string.Equals(s.Name, scene.Name, StringComparison.OrdinalIgnoreCase));
+            slices.TryGetValue(b.Id, out var items);
+
+            try
+            {
+                using var client = ClientFor(b);
+                if (items is { Count: > 0 })
+                {
+                    var body = new BackendSceneRequest(scene.Name, items.ToArray());
+                    using var resp = existing is null
+                        ? await client.PostAsJsonAsync("api/scenes", body, Json, ct)
+                        : await client.PutAsJsonAsync($"api/scenes/{existing.Id}", body, Json, ct);
+                    if (!resp.IsSuccessStatusCode)
+                        return (resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+                }
+                else if (existing is not null)
+                {
+                    await client.DeleteAsync($"api/scenes/{existing.Id}", ct);
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Saving scene '{Name}' to backend {Backend} failed.", scene.Name, b.Id);
+                return (HttpStatusCode.ServiceUnavailable, $"{b.Name}: {ex.Message}");
+            }
+        }
+
+        return (HttpStatusCode.OK, "{\"ok\":true}");
+    }
+
+    /// <summary>Deletes every backend's slice of the named scene.</summary>
+    public async Task<(HttpStatusCode Status, string Body)> DeleteSceneAsync(string name, CancellationToken ct)
+    {
+        foreach (var b in _backends)
+        {
+            var existing = (await GetScenesFromAsync(b, ct)).FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) continue;
+            try { using var client = ClientFor(b); await client.DeleteAsync($"api/scenes/{existing.Id}", ct); }
+            catch (Exception ex) { _log.LogWarning(ex, "Deleting scene '{Name}' on {Backend} failed.", name, b.Id); }
+        }
+        return (HttpStatusCode.NoContent, "");
+    }
+
+    /// <summary>Applies the named scene on every backend that owns a slice; aggregates per-lamp results.</summary>
+    public async Task<SceneApplyResult> ApplySceneAsync(string name, CancellationToken ct)
+    {
+        var items = new List<SceneApplyItem>();
+        foreach (var b in _backends)
+        {
+            var existing = (await GetScenesFromAsync(b, ct)).FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is null) continue;
+            try
+            {
+                using var client = ClientFor(b);
+                using var resp = await client.PostAsync($"api/scenes/{existing.Id}/apply", null, ct);
+                var result = await resp.Content.ReadFromJsonAsync<BackendApplyResult>(Json, ct);
+                foreach (var r in result?.Items ?? Array.Empty<BackendApplyItem>())
+                    items.Add(new SceneApplyItem($"{b.Id}:{r.LampId}", r.LampName, r.Ok, r.Error));
+            }
+            catch (Exception ex)
+            {
+                _log.LogWarning(ex, "Applying scene '{Name}' on {Backend} failed.", name, b.Id);
+                items.Add(new SceneApplyItem(b.Id, b.Name, false, ex.Message));
+            }
+        }
+        return new SceneApplyResult(name, items);
+    }
 }

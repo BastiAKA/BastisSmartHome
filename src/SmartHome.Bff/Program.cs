@@ -63,6 +63,18 @@ api.MapPut("/devices/{id}/color", async (string id, ColorRequest body, ControlGa
 api.MapPut("/devices/{id}/colorTemp", async (string id, ColorTempRequest body, ControlGateway gw, CancellationToken ct)
     => Pass(await gw.ForwardAsync(id, HttpMethod.Put, "colorTemp", body, ct)));
 
+// ---- Scenes (federated; correlated by name across backends) ----------------------------------
+api.MapGet("/scenes", (ControlGateway gw, CancellationToken ct) => gw.GetScenesAsync(ct));
+
+api.MapPost("/scenes", async (SceneView body, ControlGateway gw, CancellationToken ct)
+    => Pass(await gw.SaveSceneAsync(body, ct)));
+
+api.MapDelete("/scenes/{name}", async (string name, ControlGateway gw, CancellationToken ct)
+    => Pass(await gw.DeleteSceneAsync(name, ct)));
+
+api.MapPost("/scenes/{name}/apply", (string name, ControlGateway gw, CancellationToken ct)
+    => gw.ApplySceneAsync(name, ct));
+
 // ---- Static Angular app (prod) ---------------------------------------------------------------
 // Angular builds into wwwroot (configured in angular.json). In dev you use `ng serve` on :4200
 // instead; these still work but serve the last build. Client-side routes fall back to index.html.
