@@ -12,7 +12,7 @@ public sealed class BackendOptions
     /// <summary>Optional vendor/tech tag, e.g. "awox-ble".</summary>
     public string? Vendor { get; set; }
 
-    /// <summary>Base URL of the backend, e.g. "http://192.168.1.53:5080".</summary>
+    /// <summary>Base URL of the backend, e.g. "http://localhost:5080".</summary>
     public string BaseUrl { get; set; } = "";
 
     /// <summary>API key for the backend, sent as X-Api-Key. Empty = backend is open.</summary>
