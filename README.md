@@ -25,7 +25,7 @@ In `src/SmartHome.Bff/appsettings.json` (real keys → git-ignored `appsettings.
 ```jsonc
 "Backends": [
   { "Id": "awox", "Name": "AwoX BLE", "Vendor": "awox-ble",
-    "BaseUrl": "http://192.168.1.53:5080", "ApiKey": "" }
+    "BaseUrl": "http://localhost:5080", "ApiKey": "" }
 ]
 ```
 `Id` is the device-id prefix (the BFF exposes ids as `awox:22`). `ApiKey` empty = backend is open.
