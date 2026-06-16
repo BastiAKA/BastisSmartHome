@@ -119,6 +119,14 @@ export function groupByRoom(devices: Device[]): RoomGroup[] {
     .map(([room, ds]) => ({ room, devices: ds.sort((a, b) => a.name.localeCompare(b.name, 'de')) }));
 }
 
+/** A backend's runtime-tunable config entry (app_settings: one string value per key). */
+export interface BackendSetting {
+  key: string;
+  value: string;
+  description?: string | null;
+  updatedUtc: string;
+}
+
 export interface BackendStatus {
   id: string;
   name: string;
@@ -148,6 +156,38 @@ export interface SceneApplyItem {
 export interface SceneApplyResult {
   name: string;
   items: SceneApplyItem[];
+}
+
+/**
+ * Tolerant match of a live ("actual") channel value against a commanded ("expected") one. Lamps clamp
+ * and round (brightness 50→48, colour rounding, white reported as rgb 0,0,0), so a pending command is
+ * confirmed by a CLOSE advert, not an exact one. Returns false when the channel is absent this frame.
+ */
+export function channelMatches(key: keyof DeviceState, expected: unknown, actual: unknown): boolean {
+  if (actual === null || actual === undefined) return false;
+  switch (key) {
+    case 'on':
+      return actual === expected;
+    case 'brightness':
+    case 'colorBrightness':
+      return Math.abs((actual as number) - (expected as number)) <= 6;
+    case 'colorTemp':
+      return Math.abs((actual as number) - (expected as number)) <= 25;
+    case 'color':
+      return colorClose(expected as Rgb, actual as Rgb);
+    default:
+      return false;
+  }
+}
+
+/** Two colours are "the same" if both are effectively white (sat ~0) or their hues are within ~25°. */
+export function colorClose(a: Rgb, b: Rgb): boolean {
+  const x = rgbToHsv(a), y = rgbToHsv(b);
+  const aWhite = x.s < 0.12, bWhite = y.s < 0.12;
+  if (aWhite || bWhite) return aWhite === bWhite;
+  let dh = Math.abs(x.h - y.h);
+  if (dh > 180) dh = 360 - dh;
+  return dh <= 25;
 }
 
 export function has(device: Device, cap: Capability): boolean {

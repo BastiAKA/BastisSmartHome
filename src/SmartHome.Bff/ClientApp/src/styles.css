@@ -145,6 +145,29 @@ main { padding: 8px 16px 40px; }
   box-shadow: inset 0 0 0 1px #262a34;
 }
 .card.readonly { opacity: 0.85; }
+/* "Waiting for the lamp to confirm" — held until an advert matches the command or 30s elapse. */
+.card.pending { box-shadow: inset 0 0 0 2px #3b82f6, 0 0 12px -2px rgba(59, 130, 246, 0.5); }
+
+/* Settings view: one card per config key, with an inline editable value. */
+.setting-list { display: flex; flex-direction: column; gap: 10px; }
+.card.setting { gap: 6px; }
+.setting-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.setting .skey { font-size: 0.82rem; color: var(--text); word-break: break-all; }
+.setting-edit { display: flex; align-items: center; gap: 8px; }
+.setting .sval { width: 9rem; }
+.setting .skey-in { width: 16rem; max-width: 60vw; }
+.setting .sdesc { line-height: 1.35; }
+.card.setting.add { margin-top: 12px; box-shadow: inset 0 0 0 1px var(--accent-dim); }
+.setting input, .setting select {
+  font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid #2c313c; border-radius: 8px; padding: 6px 8px;
+}
+.setting .save {
+  font: inherit; cursor: pointer; white-space: nowrap;
+  color: #06210f; background: var(--accent); font-weight: 600;
+  border: none; border-radius: 8px; padding: 6px 12px;
+}
+.setting .save:disabled { background: var(--surface-2); color: var(--muted); cursor: default; }
 .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .card-head .name { font-weight: 600; }
 .card-head .type {

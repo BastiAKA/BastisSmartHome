@@ -45,6 +45,11 @@ public sealed record ColorTempRequest(int Mireds);
 // the backend's PUT /api/devices/{localId}. Fields the backend doesn't understand are ignored.
 public sealed record MetadataRequest(string? Name, string? Room, string? DeviceType, bool? SeparateWhiteColor);
 
+// Backend runtime settings (admin passthrough; the backend's app_settings — one string value per key).
+// Forwarded verbatim to the backend's /api/settings; the BFF doesn't interpret the keys.
+public sealed record BackendSetting(string Key, string Value, string? Description, DateTime UpdatedUtc);
+public sealed record SetSettingRequest(string Value, string? Description);
+
 // ---- Scenes (federated across backends) ------------------------------------------------------
 // A scene is owned per-backend (each backend stores its own slice, so a Matter bridge in front of a
 // backend can expose it). The BFF correlates the slices into ONE logical scene by NAME and stays

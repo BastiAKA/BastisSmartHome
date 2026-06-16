@@ -1,7 +1,15 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ControlService } from './control.service';
 import { LiveStatusService } from './live-status.service';
-import { BackendStatus, Device, DeviceState, categoryLabel, deviceCategory, hexToRgb } from './models';
+import { BackendStatus, Device, DeviceState, categoryLabel, channelMatches, deviceCategory, hexToRgb } from './models';
+
+/** A command shown optimistically and held until the lamp confirms it (or the timeout elapses). */
+interface Pending {
+  /** The channels the user just set, with their commanded values (the "expected" advert state). */
+  expected: DeviceState;
+  /** Epoch ms when this pending state must be abandoned regardless of confirmation. */
+  until: number;
+}
 
 /** App-wide device state + control/edit actions. Shared by the shell and every domain view. */
 @Injectable({ providedIn: 'root' })
@@ -19,8 +27,14 @@ export class DevicesStore {
   /** Edit/config mode (the ⚙ gear): cards show editable metadata instead of controls. */
   readonly editMode = signal(false);
   readonly saving = signal<string | null>(null);
-  /** Optimistic on/off per device id (backends are fire-and-forget; no live state). */
-  readonly powerState = signal<Record<string, boolean>>({});
+  /**
+   * In-flight commands per device id. While a device is pending, its just-set controls show the
+   * commanded value (not whatever the lamp last advertised) and the card gets a "waiting" border;
+   * a live push only wins for a channel once it confirms (tolerance match) or the 30s hold elapses.
+   */
+  readonly pending = signal<Record<string, Pending>>({});
+  private readonly pendTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+  private static readonly PENDING_MS = 30_000;
 
   /** Distinct domains present, with labels, for the top-level nav. "light" first. */
   readonly categories = computed(() => {
@@ -67,23 +81,41 @@ export class DevicesStore {
     });
   }
 
-  /** Merges a live SignalR push into the matching device and drops its optimistic power override. */
+  /**
+   * Merges a live SignalR push into the matching device. While the device has pending channels, those
+   * channels keep their optimistic (commanded) value — a push for them is ignored until it confirms
+   * (tolerance match), at which point the channel clears; the rest of the push is merged as usual.
+   */
   applyLiveState(deviceId: string, state: DeviceState): void {
-    let matched = false;
+    const pend = this.pending()[deviceId];
+
+    if (!pend) {
+      this.devices.update((list) =>
+        list.map((d) => (d.id === deviceId ? { ...d, state: { ...d.state, ...state } } : d)),
+      );
+      return;
+    }
+
+    // Confirm the expected channels the push now matches; the rest stay pending (optimistic).
+    const stillExpected: DeviceState = {};
+    for (const key of Object.keys(pend.expected) as (keyof DeviceState)[]) {
+      const expected = pend.expected[key];
+      if (!channelMatches(key, expected, state[key])) (stillExpected as Record<string, unknown>)[key] = expected;
+    }
+
     this.devices.update((list) =>
       list.map((d) => {
         if (d.id !== deviceId) return d;
-        matched = true;
-        return { ...d, state: { ...d.state, ...state } };
+        const merged: Record<string, unknown> = { ...d.state };
+        for (const key of Object.keys(state) as (keyof DeviceState)[]) {
+          if (!(key in stillExpected)) merged[key] = state[key];
+        }
+        return { ...d, state: merged as DeviceState };
       }),
     );
-    if (!matched) return;
-    // Real state arrived — let it win over any optimistic on/off we set locally.
-    this.powerState.update((s) => {
-      if (!(deviceId in s)) return s;
-      const { [deviceId]: _drop, ...rest } = s;
-      return rest;
-    });
+
+    if (Object.keys(stillExpected).length === 0) this.clearPending(deviceId);
+    else this.pending.update((p) => ({ ...p, [deviceId]: { ...pend, expected: stillExpected } }));
   }
 
   toggleEdit(): void {
@@ -91,29 +123,70 @@ export class DevicesStore {
   }
 
   isOn(d: Device): boolean | undefined {
-    const o = this.powerState()[d.id];
-    return o !== undefined ? o : (d.state?.on ?? undefined);
+    return d.state?.on ?? undefined;
+  }
+
+  /** True while a command for this device is awaiting confirmation — drives the "waiting" card border. */
+  isPending(d: Device): boolean {
+    return d.id in this.pending();
   }
 
   power(d: Device, on: boolean): void {
-    this.powerState.update((s) => ({ ...s, [d.id]: on }));
-    this.control.power(d.id, on).subscribe({ error: () => this.flagError(d) });
+    this.expect(d, { on });
+    this.control.power(d.id, on).subscribe({ error: () => this.onCmdError(d) });
   }
 
   brightness(d: Device, percent: number): void {
-    this.control.brightness(d.id, percent).subscribe({ error: () => this.flagError(d) });
+    this.expect(d, { brightness: percent });
+    this.control.brightness(d.id, percent).subscribe({ error: () => this.onCmdError(d) });
   }
 
   colorBrightness(d: Device, percent: number): void {
-    this.control.colorBrightness(d.id, percent).subscribe({ error: () => this.flagError(d) });
+    this.expect(d, { colorBrightness: percent });
+    this.control.colorBrightness(d.id, percent).subscribe({ error: () => this.onCmdError(d) });
   }
 
   colorTemp(d: Device, mireds: number): void {
-    this.control.colorTemp(d.id, mireds).subscribe({ error: () => this.flagError(d) });
+    this.expect(d, { colorTemp: mireds });
+    this.control.colorTemp(d.id, mireds).subscribe({ error: () => this.onCmdError(d) });
   }
 
   color(d: Device, hex: string): void {
-    this.control.color(d.id, hexToRgb(hex)).subscribe({ error: () => this.flagError(d) });
+    const rgb = hexToRgb(hex);
+    this.expect(d, { color: rgb });
+    this.control.color(d.id, rgb).subscribe({ error: () => this.onCmdError(d) });
+  }
+
+  /**
+   * Shows the commanded value immediately and holds it pending until the lamp confirms (or 30s elapse),
+   * so a mid-change SignalR push can't snap the control back. New channels merge into an existing
+   * pending set and re-arm the hold (a colour-then-dim burst keeps both pending).
+   */
+  private expect(d: Device, patch: Partial<DeviceState>): void {
+    this.devices.update((list) =>
+      list.map((x) => (x.id === d.id ? { ...x, state: { ...x.state, ...patch } } : x)),
+    );
+    this.pending.update((p) => ({
+      ...p,
+      [d.id]: { expected: { ...(p[d.id]?.expected ?? {}), ...patch }, until: Date.now() + DevicesStore.PENDING_MS },
+    }));
+    clearTimeout(this.pendTimers[d.id]);
+    this.pendTimers[d.id] = setTimeout(() => this.clearPending(d.id), DevicesStore.PENDING_MS);
+  }
+
+  private clearPending(id: string): void {
+    clearTimeout(this.pendTimers[id]);
+    delete this.pendTimers[id];
+    this.pending.update((p) => {
+      if (!(id in p)) return p;
+      const { [id]: _drop, ...rest } = p;
+      return rest;
+    });
+  }
+
+  private onCmdError(d: Device): void {
+    this.clearPending(d.id);
+    this.flagError(d);
   }
 
   /** Persists metadata, then reloads so derived fields (capabilities, category) refresh. */

@@ -1,0 +1,63 @@
+<main>
+  @for (b of store.backends(); track b.id) {
+    <section class="room">
+      <h2>{{ b.name }}</h2>
+
+      @if (!b.reachable) {
+        <div class="banner">Backend offline — Einstellungen nicht verfügbar.</div>
+      } @else {
+        @if (loadError()[b.id]; as err) {
+          <div class="banner error">{{ err }}</div>
+        }
+        @if (loading()[b.id]) {
+          <div class="banner">Lade Einstellungen…</div>
+        }
+
+        @if (byBackend()[b.id]; as rows) {
+          <div class="setting-list">
+            @for (s of rows; track s.key) {
+              <article class="card setting">
+                <div class="setting-head">
+                  <code class="skey">{{ s.key }}</code>
+                  <div class="setting-edit">
+                    @if (isBool(valueOf(b.id, s))) {
+                      <select class="sval" [value]="valueOf(b.id, s)" (change)="onEdit(b.id, s.key, str($event))">
+                        <option value="true">true</option>
+                        <option value="false">false</option>
+                      </select>
+                    } @else {
+                      <input class="sval" type="text" [value]="valueOf(b.id, s)"
+                             (input)="onEdit(b.id, s.key, str($event))" />
+                    }
+                    <button class="save" [disabled]="!isDirty(b.id, s) || isSaving(b.id, s.key)"
+                            (click)="save(b.id, s)">
+                      {{ isSaving(b.id, s.key) ? 'Speichert…' : justSaved(b.id, s.key) ? '✓ Gespeichert' : 'Speichern' }}
+                    </button>
+                  </div>
+                </div>
+                @if (s.description) {
+                  <div class="card-sub sdesc">{{ s.description }}</div>
+                }
+              </article>
+            }
+          </div>
+
+          <article class="card setting add">
+            <div class="card-sub">Neuen Schlüssel anlegen</div>
+            <div class="setting-edit">
+              <input class="skey-in" type="text" placeholder="z.B. ble.idle_disconnect_seconds"
+                     [value]="newKey()[b.id] || ''" (input)="setNewKey(b.id, str($event))" />
+              <input class="sval" type="text" placeholder="Wert"
+                     [value]="newValue()[b.id] || ''" (input)="setNewValue(b.id, str($event))" />
+              <button class="save" [disabled]="!(newKey()[b.id] || '').trim()" (click)="addSetting(b.id)">Anlegen</button>
+            </div>
+          </article>
+        }
+      }
+    </section>
+  }
+
+  @if (store.backends().length === 0) {
+    <div class="banner">Keine Backends konfiguriert.</div>
+  }
+</main>

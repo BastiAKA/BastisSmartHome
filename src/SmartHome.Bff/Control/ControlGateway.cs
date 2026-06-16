@@ -137,6 +137,47 @@ public sealed class ControlGateway
         }
     }
 
+    // ---- Backend settings (admin passthrough; runtime-tunable config per backend) ------------
+
+    /// <summary>Lists one backend's runtime settings (GET api/settings); passes status+body through.</summary>
+    public async Task<(HttpStatusCode Status, string Body)> GetSettingsAsync(string backendId, CancellationToken ct)
+    {
+        var backend = Resolve(backendId);
+        if (backend is null)
+            return (HttpStatusCode.NotFound, $"No backend '{backendId}' is configured.");
+        try
+        {
+            using var client = ClientFor(backend);
+            using var resp = await client.GetAsync("api/settings", ct);
+            return (resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Listing settings for backend {Backend} failed.", backendId);
+            return (HttpStatusCode.ServiceUnavailable, ex.Message);
+        }
+    }
+
+    /// <summary>Upserts one setting on a backend (PUT api/settings/{key}); passes status+body through.</summary>
+    public async Task<(HttpStatusCode Status, string Body)> SetSettingAsync(
+        string backendId, string key, SetSettingRequest body, CancellationToken ct)
+    {
+        var backend = Resolve(backendId);
+        if (backend is null)
+            return (HttpStatusCode.NotFound, $"No backend '{backendId}' is configured.");
+        try
+        {
+            using var client = ClientFor(backend);
+            using var resp = await client.PutAsJsonAsync($"api/settings/{Uri.EscapeDataString(key)}", body, Json, ct);
+            return (resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+        }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Setting '{Key}' on backend {Backend} failed.", key, backendId);
+            return (HttpStatusCode.ServiceUnavailable, ex.Message);
+        }
+    }
+
     // ---- Scenes (federated by name across backends) ------------------------------------------
 
     /// <summary>Reads scenes from one backend; [] if it's unreachable or has no scenes endpoint.</summary>

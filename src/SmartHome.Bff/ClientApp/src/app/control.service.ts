@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { BackendStatus, Device, Rgb, Scene, SceneApplyResult } from './models';
+import { BackendSetting, BackendStatus, Device, Rgb, Scene, SceneApplyResult } from './models';
 
 /** Talks to the BFF (same-origin in prod; proxied to :5179 in dev). The BFF holds the per-backend
  *  API keys server-side, so the browser never sees them. */
@@ -60,5 +60,17 @@ export class ControlService {
 
   applyScene(name: string): Observable<SceneApplyResult> {
     return this.http.post<SceneApplyResult>(`${this.base}/scenes/${encodeURIComponent(name)}/apply`, null);
+  }
+
+  // ---- Backend settings (admin passthrough; runtime-tunable config per backend) ----
+  settings(backendId: string): Observable<BackendSetting[]> {
+    return this.http.get<BackendSetting[]>(`${this.base}/backends/${encodeURIComponent(backendId)}/settings`);
+  }
+
+  setSetting(backendId: string, key: string, value: string, description?: string | null): Observable<BackendSetting> {
+    return this.http.put<BackendSetting>(
+      `${this.base}/backends/${encodeURIComponent(backendId)}/settings/${encodeURIComponent(key)}`,
+      { value, description: description ?? null },
+    );
   }
 }

@@ -19,6 +19,7 @@ export class App {
     { path: '/devices', label: 'Geräte', icon: '💡' },
     { path: '/rooms', label: 'Räume', icon: '🏠' },
     { path: '/scenes', label: 'Szenen', icon: '🎬' },
+    { path: '/settings', label: 'Einstellungen', icon: '⚙️' },
   ];
 
   toggleMenu(): void {

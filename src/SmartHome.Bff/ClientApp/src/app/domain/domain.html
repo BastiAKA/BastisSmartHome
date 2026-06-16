@@ -22,7 +22,7 @@
       <h2>{{ group.room }}</h2>
       <div class="grid">
         @for (d of group.devices; track d.id) {
-          <article class="card" [class.readonly]="!isControllable(d)">
+          <article class="card" [class.readonly]="!isControllable(d)" [class.pending]="store.isPending(d)">
             <div class="card-head">
               <span class="name">{{ d.name }}</span>
               @if (d.type) { <span class="type">{{ d.type }}</span> }

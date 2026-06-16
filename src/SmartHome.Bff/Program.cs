@@ -63,6 +63,13 @@ api.MapPut("/devices/{id}/color", async (string id, ColorRequest body, ControlGa
 api.MapPut("/devices/{id}/colorTemp", async (string id, ColorTempRequest body, ControlGateway gw, CancellationToken ct)
     => Pass(await gw.ForwardAsync(id, HttpMethod.Put, "colorTemp", body, ct)));
 
+// ---- Backend settings (admin passthrough; runtime-tunable config per backend) ----------------
+api.MapGet("/backends/{backendId}/settings", async (string backendId, ControlGateway gw, CancellationToken ct)
+    => Pass(await gw.GetSettingsAsync(backendId, ct)));
+
+api.MapPut("/backends/{backendId}/settings/{key}", async (string backendId, string key, SetSettingRequest body, ControlGateway gw, CancellationToken ct)
+    => Pass(await gw.SetSettingAsync(backendId, key, body, ct)));
+
 // ---- Scenes (federated; correlated by name across backends) ----------------------------------
 api.MapGet("/scenes", (ControlGateway gw, CancellationToken ct) => gw.GetScenesAsync(ct));
 

@@ -29,7 +29,7 @@
 
           <div class="nested">
             @for (d of group.devices; track d.id) {
-              <article class="card nested-card" [class.readonly]="!isControllable(d)">
+              <article class="card nested-card" [class.readonly]="!isControllable(d)" [class.pending]="store.isPending(d)">
                 <button class="dev-head" (click)="toggleDevice(d.id)">
                   <span class="name">{{ d.name }}</span>
                   @if (d.type) { <span class="type">{{ d.type }}</span> }
